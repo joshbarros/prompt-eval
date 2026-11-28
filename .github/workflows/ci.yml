@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --with ruff ruff check .
+      - run: |
+          uv run python -c "
+          from app.peval import evaluate
+          from app.__main__ import CASES, VARIANTS, mock_runner
+          r = evaluate(CASES, VARIANTS, mock_runner)
+          assert r['winner'] == 'detailed', r
+          assert r['variants']['detailed']['passed'] == 3, r
+          assert r['variants']['terse']['passed'] == 0, r
+          print('prompt-eval ok, winner:', r['winner'])
+          "
